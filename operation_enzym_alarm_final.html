@@ -1,0 +1,716 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+#game{font-family:var(--font-sans);color:var(--color-text-primary);padding:1rem 0;max-width:700px;margin:0 auto}
+.screen{display:none}.screen.active{display:block}
+.alarm-header{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:0.75rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:12px}
+.alarm-dot{width:10px;height:10px;border-radius:50%;background:#E24B4A;animation:pulse 1.2s infinite}
+.alarm-dot.yellow{background:#EF9F27}.alarm-dot.green{background:#1D9E75}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.alarm-label{font-size:13px;color:var(--color-text-secondary);flex:1}
+.alarm-xp{font-size:13px;font-weight:500}
+.pbar{height:5px;background:var(--color-border-tertiary);border-radius:3px;margin-bottom:1.5rem;overflow:hidden}
+.pfill{height:100%;background:#1D9E75;border-radius:3px;transition:width 0.5s}
+.story-cinematic{border-left:3px solid #E24B4A;background:var(--color-background-secondary);border-radius:0 var(--border-radius-lg) var(--border-radius-lg) 0;padding:1rem 1.25rem;margin-bottom:1.5rem;line-height:1.75;font-size:14px;color:var(--color-text-secondary)}
+.story-cinematic.yellow{border-left-color:#EF9F27}
+.story-cinematic.blue{border-left-color:#378ADD}
+.story-cinematic.green{border-left-color:#1D9E75}
+.story-cinematic.purple{border-left-color:#7F77DD}
+.time{font-size:11px;letter-spacing:0.1em;font-weight:500;margin-bottom:0.5rem}
+.time.red{color:#E24B4A}.time.yellow{color:#EF9F27}.time.blue{color:#378ADD}.time.green{color:#1D9E75}.time.purple{color:#7F77DD}
+.door-panel{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);background:var(--color-background-primary);margin-bottom:1rem;overflow:hidden}
+.door-top{background:var(--color-background-secondary);padding:0.75rem 1rem;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;gap:10px}
+.door-icon{font-size:14px;width:28px;height:28px;border-radius:50%;background:var(--color-background-tertiary);display:flex;align-items:center;justify-content:center;border:0.5px solid var(--color-border-secondary)}
+.door-top-text{flex:1}
+.door-name{font-size:13px;font-weight:500}
+.door-sub{font-size:12px;color:var(--color-text-tertiary)}
+.door-status{font-size:11px;font-weight:500;padding:3px 8px;border-radius:var(--border-radius-md);background:#FCEBEB;color:#A32D2D;border:0.5px solid #F09595}
+.door-status.unlocked{background:#E1F5EE;color:#085041;border-color:#5DCAA5}
+.door-body{padding:1rem 1.25rem}
+.door-q{font-size:14px;font-weight:500;margin-bottom:0.5rem;line-height:1.5}
+.door-hint{font-size:12px;color:var(--color-text-tertiary);margin-bottom:0.75rem}
+.pw-row{display:flex;gap:8px;align-items:center}
+.pw-input{flex:1;padding:9px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary);outline:none;transition:border-color 0.15s}
+.pw-input:focus{border-color:#378ADD}
+.pw-input.ok{border-color:#0F6E56;background:#E1F5EE;color:#085041}
+.pw-input.fail{border-color:#A32D2D;animation:shake 0.35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pw-btn{padding:9px 16px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;cursor:pointer;background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500}
+.pw-btn:hover{background:var(--color-background-tertiary)}
+.door-feedback{font-size:13px;margin-top:0.6rem;line-height:1.5;display:none}
+.door-feedback.ok{color:#085041}.door-feedback.fail{color:#A32D2D}
+.data-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);background:var(--color-background-primary);margin-bottom:1.25rem;overflow:hidden}
+.data-card-head{background:var(--color-background-secondary);padding:0.65rem 1rem;border-bottom:0.5px solid var(--color-border-tertiary);font-size:12px;font-weight:500;color:var(--color-text-secondary);display:flex;justify-content:space-between;align-items:center}
+.data-card-body{padding:1rem 1.25rem}
+.q-text{font-size:14px;font-weight:500;margin-bottom:0.9rem;line-height:1.5}
+.options{display:flex;flex-direction:column;gap:7px}
+.opt{padding:9px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;cursor:pointer;text-align:left;background:var(--color-background-primary);color:var(--color-text-primary);transition:background 0.12s}
+.opt:hover:not(:disabled){background:var(--color-background-secondary)}
+.opt.correct{background:#E1F5EE;border-color:#0F6E56;color:#085041}
+.opt.wrong{background:#FCEBEB;border-color:#A32D2D;color:#501313}
+.q-feedback{font-size:13px;margin-top:0.6rem;padding:8px 12px;border-radius:var(--border-radius-md);display:none;line-height:1.5}
+.q-feedback.ok{background:#E1F5EE;color:#085041;border:0.5px solid #5DCAA5}
+.q-feedback.fail{background:#FCEBEB;color:#501313;border:0.5px solid #F09595}
+.gap-line{font-size:14px;line-height:2.6;margin-bottom:0.5rem}
+.ginp{border:none;border-bottom:2px solid var(--color-border-primary);background:transparent;font-size:14px;font-weight:500;color:var(--color-text-primary);width:140px;text-align:center;outline:none;padding:2px}
+.ginp:focus{border-bottom-color:#378ADD}
+.ginp.ok{border-bottom-color:#0F6E56;color:#085041}
+.ginp.fail{border-bottom-color:#A32D2D;color:#501313}
+.freitext-wrap{margin-top:0.25rem}
+.freitext{width:100%;min-height:80px;padding:10px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;font-family:var(--font-sans);color:var(--color-text-primary);background:var(--color-background-primary);outline:none;resize:vertical;line-height:1.6}
+.freitext:focus{border-color:#378ADD}
+.freitext.ok{border-color:#0F6E56;background:#E1F5EE}
+.freitext.fail{border-color:#A32D2D}
+.musterloesung{font-size:13px;margin-top:0.75rem;padding:10px 14px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);line-height:1.7;display:none}
+.musterloesung strong{font-weight:500;color:var(--color-text-primary)}
+.btn-big{padding:11px 22px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer;background:var(--color-background-primary);color:var(--color-text-primary);transition:all 0.15s}
+.btn-big:hover{background:var(--color-background-secondary)}
+.btn-green{border-color:#0F6E56;color:#085041;background:#E1F5EE}.btn-green:hover{background:#9FE1CB}
+.nav-row{display:flex;justify-content:flex-end;gap:8px;margin-top:1.25rem}
+.intro-cinematic{max-width:600px;margin:0 auto;padding:0.5rem 0}
+.intro-cinematic h1{font-size:22px;font-weight:500;margin-bottom:0.5rem}
+.scene-block{margin-bottom:1.25rem;font-size:14px;line-height:1.8;color:var(--color-text-secondary)}
+.scene-block strong{color:var(--color-text-primary);font-weight:500}
+.scene-separator{text-align:center;font-size:11px;letter-spacing:0.15em;color:var(--color-text-tertiary);margin:1.25rem 0}
+.level-map{display:flex;gap:6px;margin:1.5rem 0}
+.lnode{flex:1;padding:10px 4px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);text-align:center;font-size:11px;color:var(--color-text-tertiary)}
+.lnode.avail{border-color:#378ADD;color:var(--color-text-primary);background:var(--color-background-secondary)}
+.lnode .lnum{font-size:17px;font-weight:500;margin-bottom:3px}
+.protocol-box{font-size:13px;color:var(--color-text-secondary);font-style:italic;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px;margin-bottom:1rem;line-height:1.7;background:var(--color-background-secondary)}
+.result-screen{text-align:center;padding:1.5rem 0.5rem;max-width:560px;margin:0 auto}
+.result-screen h2{font-size:20px;font-weight:500;margin-bottom:0.75rem}
+.badge{display:inline-block;padding:4px 14px;border-radius:var(--border-radius-md);font-size:13px;background:#E1F5EE;color:#085041;border:0.5px solid #5DCAA5;margin-bottom:1rem}
+.open-q{width:100%;min-height:90px;padding:10px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;font-family:var(--font-sans);color:var(--color-text-primary);background:var(--color-background-primary);outline:none;resize:vertical;line-height:1.6}
+.open-q:focus{border-color:#378ADD}
+.criteria-list{margin-top:0.75rem;display:flex;flex-direction:column;gap:6px}
+.crit{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:8px 12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.crit-check{min-width:14px;height:14px;border-radius:50%;display:inline-block;margin-top:2px}
+.crit-check.yes{background:#1D9E75}.crit-check.no{background:#E24B4A}
+.retry-btn{margin-top:0.5rem;padding:7px 14px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;background:var(--color-background-secondary);color:var(--color-text-primary)}
+.retry-btn:hover{background:var(--color-background-tertiary)}
+</style>
+
+<div id="game">
+<h2 class="sr-only">Operation Enzym-Alarm – Vollständiges Lernspiel EF Enzymatik</h2>
+
+<!-- INTRO -->
+<div class="screen active" id="s-intro">
+<div class="intro-cinematic">
+  <div style="font-size:11px;letter-spacing:0.12em;color:var(--color-text-tertiary);margin-bottom:1rem">BIOCHEMIE-LABOR KURS B7 · EF ENZYMATIK · LERNSPIEL</div>
+  <h1>Operation: Enzym-Alarm</h1>
+  <div class="scene-separator">— EINSTIEG —</div>
+  <div class="scene-block">Es ist 03:04 Uhr in der Nacht, als dein Handy klingelt. Auf dem Display leuchtet eine Nummer, die du nicht kennst – aber die Stimme kennst du sofort. Es ist Dr. Kessler, Leiterin des Biochemie-Forschungslabors an der Universität.</div>
+  <div class="scene-block" style="border-left:3px solid #E24B4A;padding-left:1rem;color:var(--color-text-primary)">„Wir haben einen Notfall. Tank B7 – das Hauptfermentationssystem – ist außer Kontrolle. Die Messwerte schlagen seit einer Stunde Alarm. Ich brauche dich sofort hier. Du bist die Einzige, die das noch abwenden kann."</div>
+  <div class="scene-block">Du hast gerade erst die Enzymatik-Einheit deines Biologie-Leistungskurses abgeschlossen. Dr. Kessler weiß das – deshalb hat sie dich gerufen. Was in Tank B7 vorgeht, hat direkt mit dem zu tun, was du gelernt hast.</div>
+  <div class="scene-block">Im Labor wird ein medizinisch wichtiges Enzym produziert, das für die Behandlung einer seltenen Stoffwechselkrankheit eingesetzt wird. Wenn der Prozess jetzt kollabiert, verlieren Patientinnen und Patienten ihre einzige Medikamentenquelle für die nächsten Monate.</div>
+  <div class="scene-block" style="border-left:3px solid #378ADD;padding-left:1rem">Du springst aus dem Bett, schnappst dein Tablet und rennst zum Labor. Auf dem Weg öffnest du die Notfall-App des Instituts. Eine Nachricht erscheint:<br><br><strong>„Sicherheitssystem aktiviert. Alle Schleusen gesperrt. Identifikation und Fachkenntnis-Verifikation erforderlich."</strong></div>
+  <div class="scene-block">Du atmest tief durch. Du weißt, was das bedeutet: Das System prüft, ob du wirklich weißt, womit du es zu tun hast. Fünf Missionen. Fünf Schlüssel zum Verständnis des Unfalls. Und keine Zeit zu verlieren.</div>
+  <div class="level-map">
+    <div class="lnode avail"><div class="lnum">1</div>Zugang</div>
+    <div class="lnode avail"><div class="lnum">2</div>Messdaten</div>
+    <div class="lnode avail"><div class="lnum">3</div>Temp.&pH</div>
+    <div class="lnode avail"><div class="lnum">4</div>Hemmung</div>
+    <div class="lnode avail"><div class="lnum">5</div>Diagnose</div>
+  </div>
+  <p style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:1.5rem;text-align:center">Kein Login · Keine Datenspeicherung · DSGVO-konform</p>
+  <div style="text-align:center"><button class="btn-big btn-green" onclick="go('s-l1')">Einsatz annehmen – Jetzt starten</button></div>
+</div>
+</div>
+
+<!-- LEVEL 1 -->
+<div class="screen" id="s-l1">
+  <div class="alarm-header">
+    <div class="alarm-dot"></div>
+    <span class="alarm-label">Mission 1 – Schleusenöffnung · Aufbau & Eigenschaften von Enzymen</span>
+    <span class="alarm-xp" id="xp-l1">XP 0</span>
+  </div>
+  <div class="pbar"><div class="pfill" id="p1" style="width:0%"></div></div>
+  <div class="story-cinematic">
+    <div class="time red">03:17 UHR · HAUPTEINGANG BIOCHEMIE-LABOR · GEBÄUDE C</div>
+    Du stehst vor dem Laborgebäude. Die automatische Glastür ist verriegelt. Ein rotes Licht blinkt. Auf dem Display erscheint:<br><br>
+    <strong>„Sicherheitsstufe ROT. Alle Schleusen gesperrt. Bitte beantworte die Systemfragen korrekt, um die Schleusen schrittweise freizuschalten. Das Passwort ist die korrekte Antwort."</strong>
+  </div>
+
+  <div class="door-panel" id="door1">
+    <div class="door-top">
+      <div class="door-icon">🚪</div>
+      <div class="door-top-text"><div class="door-name">Schleuse 1 – Außentor</div><div class="door-sub">Zugangscode erforderlich</div></div>
+      <div class="door-status" id="ds1">GESPERRT</div>
+    </div>
+    <div class="door-body">
+      <div class="door-q">Enzyme sind biologische Katalysatoren. Aus welchem Hauptmolekültyp bestehen sie?</div>
+      <div class="door-hint">Tipp: Derselbe Molekültyp wie Muskeln, Haare und Antikörper.</div>
+      <div class="pw-row">
+        <input class="pw-input" id="pw1" placeholder="Passwort eingeben..." onkeydown="if(event.key==='Enter')checkPW(1)">
+        <button class="pw-btn" onclick="checkPW(1)">Bestätigen</button>
+      </div>
+      <div class="door-feedback" id="df1"></div>
+    </div>
+  </div>
+
+  <div class="door-panel" id="door2">
+    <div class="door-top">
+      <div class="door-icon">🔬</div>
+      <div class="door-top-text"><div class="door-name">Schleuse 2 – Sicherheitsschleuse</div><div class="door-sub">Zugangscode erforderlich</div></div>
+      <div class="door-status" id="ds2">GESPERRT</div>
+    </div>
+    <div class="door-body">
+      <div class="door-q">Wie heißt die spezifische Stelle am Enzym, an der das Substrat bindet und die Reaktion stattfindet?</div>
+      <div class="door-hint">Tipp: Zwei Wörter – beschreibt eine „aktive" Stelle.</div>
+      <div class="pw-row">
+        <input class="pw-input" id="pw2" placeholder="Passwort eingeben..." onkeydown="if(event.key==='Enter')checkPW(2)">
+        <button class="pw-btn" onclick="checkPW(2)">Bestätigen</button>
+      </div>
+      <div class="door-feedback" id="df2"></div>
+    </div>
+  </div>
+
+  <div class="door-panel" id="door3">
+    <div class="door-top">
+      <div class="door-icon">⚗️</div>
+      <div class="door-top-text"><div class="door-name">Schleuse 3 – Laborbereich</div><div class="door-sub">Zugangscode erforderlich</div></div>
+      <div class="door-status" id="ds3">GESPERRT</div>
+    </div>
+    <div class="door-body">
+      <div class="door-q">Enzyme passen exakt zu ihrem Substrat. Welches klassische Modell beschreibt diese Spezifität?</div>
+      <div class="door-hint">Tipp: Zwei Wörter – benannt nach einem mechanischen Alltagsgegenstand.</div>
+      <div class="pw-row">
+        <input class="pw-input" id="pw3" placeholder="Passwort eingeben..." onkeydown="if(event.key==='Enter')checkPW(3)">
+        <button class="pw-btn" onclick="checkPW(3)">Bestätigen</button>
+      </div>
+      <div class="door-feedback" id="df3"></div>
+    </div>
+  </div>
+
+  <div class="door-panel" id="door4">
+    <div class="door-top">
+      <div class="door-icon">🧬</div>
+      <div class="door-top-text"><div class="door-name">Schleuse 4 – Tankraum B · Notfallzugang</div><div class="door-sub">Zugangscode erforderlich</div></div>
+      <div class="door-status" id="ds4">GESPERRT</div>
+    </div>
+    <div class="door-body">
+      <div class="door-q">Enzym B7 katalysiert ausschließlich die Spaltung von Maltose – es reagiert nicht mit Glucose oder Saccharose. Welcher Begriff beschreibt diese Eigenschaft eines Enzyms?</div>
+      <div class="door-hint">Tipp: Ein Nomen – beschreibt, wie „wählerisch" ein Enzym bei seinem Substrat ist.</div>
+      <div class="pw-row">
+        <input class="pw-input" id="pw4" placeholder="Passwort eingeben..." onkeydown="if(event.key==='Enter')checkPW(4)">
+        <button class="pw-btn" onclick="checkPW(4)">Bestätigen</button>
+      </div>
+      <div class="door-feedback" id="df4"></div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn-big btn-green" id="btn-l1" style="display:none" onclick="go('s-l2')">Tankraum B betreten →</button>
+  </div>
+</div>
+
+<!-- LEVEL 2 -->
+<div class="screen" id="s-l2">
+  <div class="alarm-header">
+    <div class="alarm-dot yellow"></div>
+    <span class="alarm-label">Mission 2 – Messdaten auswerten · Substratkonzentration & Enzymaktivität</span>
+    <span class="alarm-xp" id="xp-l2">XP 0</span>
+  </div>
+  <div class="pbar"><div class="pfill" id="p2" style="width:0%"></div></div>
+  <div class="story-cinematic yellow">
+    <div class="time yellow">03:24 UHR · TANKRAUM B · TEMPERATUR ANSTEIGEND</div>
+    Du stehst vor Tank B7. Überall blinken Warnanzeigen. Der Labortechniker Herr Vogel dreht sich zu dir um:<br><br>
+    <strong>„Heute Nacht haben wir die Substratkonzentration dreifach erhöht – nach Plan. Aber statt dass die Produktion stieg, lief plötzlich alles aus dem Ruder. Die Messwerte stagnieren!"</strong><br><br>
+    Du nimmst das Analyse-Tablet. Die Rohdaten der letzten Stunden leuchten auf. Erst wenn du sie richtig interpretierst, kannst du die Ursache eingrenzen.
+  </div>
+
+  <div class="data-card" id="dc2-1">
+    <div class="data-card-head"><span>Datensatz A – Reaktionsgeschwindigkeit vs. [S]</span><span style="color:var(--color-text-tertiary)">Tank B7 · 03:01 Uhr</span></div>
+    <div class="data-card-body">
+      <table style="width:100%;font-size:13px;border-collapse:collapse;margin-bottom:1rem">
+        <thead><tr style="border-bottom:0.5px solid var(--color-border-tertiary)">
+          <th style="text-align:left;padding:6px 8px;font-weight:500;color:var(--color-text-secondary)">[S] mmol/L</th>
+          <th style="text-align:right;padding:6px 8px;font-weight:500;color:var(--color-text-secondary)">v µmol/(L·s)</th>
+          <th style="text-align:right;padding:6px 8px;font-weight:500;color:var(--color-text-secondary)">Zustand</th>
+        </tr></thead>
+        <tbody>
+          <tr style="border-bottom:0.5px solid var(--color-border-tertiary)"><td style="padding:6px 8px">1</td><td style="padding:6px 8px;text-align:right">8</td><td style="padding:6px 8px;text-align:right;color:#1D9E75;font-size:12px">steigt stark</td></tr>
+          <tr style="border-bottom:0.5px solid var(--color-border-tertiary)"><td style="padding:6px 8px">2</td><td style="padding:6px 8px;text-align:right">15</td><td style="padding:6px 8px;text-align:right;color:#1D9E75;font-size:12px">steigt stark</td></tr>
+          <tr style="border-bottom:0.5px solid var(--color-border-tertiary)"><td style="padding:6px 8px">5</td><td style="padding:6px 8px;text-align:right">30</td><td style="padding:6px 8px;text-align:right;color:#EF9F27;font-size:12px">steigt</td></tr>
+          <tr style="border-bottom:0.5px solid var(--color-border-tertiary)"><td style="padding:6px 8px">10</td><td style="padding:6px 8px;text-align:right">42</td><td style="padding:6px 8px;text-align:right;color:#EF9F27;font-size:12px">verlangsamt</td></tr>
+          <tr style="border-bottom:0.5px solid var(--color-border-tertiary)"><td style="padding:6px 8px">20</td><td style="padding:6px 8px;text-align:right">47</td><td style="padding:6px 8px;text-align:right;color:#E24B4A;font-size:12px">kaum Anstieg</td></tr>
+          <tr style="border-bottom:0.5px solid var(--color-border-tertiary)"><td style="padding:6px 8px">30</td><td style="padding:6px 8px;text-align:right">48</td><td style="padding:6px 8px;text-align:right;color:#E24B4A;font-size:12px">ALARM</td></tr>
+          <tr><td style="padding:6px 8px">50</td><td style="padding:6px 8px;text-align:right">48</td><td style="padding:6px 8px;text-align:right;color:#E24B4A;font-size:12px">ALARM</td></tr>
+        </tbody>
+      </table>
+      <div class="q-text">Was zeigen die Daten ab [S] = 20 mmol/L? Wähle die korrekte Interpretation.</div>
+      <div class="options" id="opts-dc2-1">
+        <button class="opt" onclick="checkOpt(this,'dc2-1',false,'Die Enzyme sind nicht zerstört – Denaturierung würde v auf 0 sinken lassen, nicht auf ein Plateau.')">Die Enzyme wurden durch zu viel Substrat denaturiert.</button>
+        <button class="opt" onclick="checkOpt(this,'dc2-1',true,'Korrekt! Ab [S]=20 mmol/L bleibt v konstant bei ~48 µmol/(L·s) – das ist Vmax. Alle aktiven Zentren sind besetzt (Substratsättigung). Mehr Substrat ändert nichts mehr.')">Substratsättigung – alle aktiven Zentren belegt, v entspricht Vmax.</button>
+        <button class="opt" onclick="checkOpt(this,'dc2-1',false,'Substrat hemmt das Enzym in diesem Modell nicht – es ist lediglich mehr vorhanden, als Enzyme verarbeiten können.')">Das Substrat hemmt das Enzym ab einer bestimmten Konzentration.</button>
+      </div>
+      <div class="q-feedback" id="qf-dc2-1"></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc2-2">
+    <div class="data-card-head"><span>Datensatz B – Michaelis-Menten-Kurve · Originalplot</span><span style="color:var(--color-text-tertiary)">03:08 Uhr</span></div>
+    <div class="data-card-body">
+      <svg viewBox="0 0 340 195" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:400px;display:block;margin:0 auto 1rem">
+        <line x1="45" y1="160" x2="315" y2="160" stroke="var(--color-border-primary)" stroke-width="1"/>
+        <line x1="45" y1="18" x2="45" y2="160" stroke="var(--color-border-primary)" stroke-width="1"/>
+        <text x="180" y="180" text-anchor="middle" font-size="10" fill="var(--color-text-secondary)">[S] Substratkonzentration (mmol/L)</text>
+        <text x="13" y="93" text-anchor="middle" font-size="10" fill="var(--color-text-secondary)" transform="rotate(-90,13,93)">v (µmol/L·s)</text>
+        <line x1="45" y1="26" x2="315" y2="26" stroke="var(--color-border-tertiary)" stroke-width="1" stroke-dasharray="5,4"/>
+        <text x="317" y="29" font-size="9" fill="var(--color-text-secondary)">Vmax</text>
+        <path d="M45,160 C68,148 88,130 110,93 C140,55 185,35 315,27" fill="none" stroke="#1D9E75" stroke-width="2.5"/>
+        <circle cx="58" cy="138" r="3" fill="#378ADD"/>
+        <circle cx="72" cy="115" r="3" fill="#378ADD"/>
+        <circle cx="110" cy="93" r="5" fill="#D85A30"/>
+        <circle cx="155" cy="60" r="3" fill="#378ADD"/>
+        <circle cx="205" cy="40" r="3" fill="#378ADD"/>
+        <circle cx="245" cy="33" r="3" fill="#378ADD"/>
+        <circle cx="295" cy="28" r="3" fill="#378ADD"/>
+        <line x1="45" y1="93" x2="110" y2="93" stroke="var(--color-border-tertiary)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="110" y1="93" x2="110" y2="160" stroke="var(--color-border-tertiary)" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="38" y="96" text-anchor="end" font-size="9" fill="#993C1D">½Vmax</text>
+        <text x="110" y="175" text-anchor="middle" font-size="9" fill="#993C1D" font-weight="500">Km</text>
+      </svg>
+      <div class="q-text">Was gibt der Km-Wert (Michaelis-Konstante) an – und was bedeutet ein niedriger Km-Wert für die Substrat-Affinität?</div>
+      <div class="options" id="opts-dc2-2">
+        <button class="opt" onclick="checkOpt(this,'dc2-2',false,'Km und Vmax sind unterschiedliche Größen. Vmax ist die maximale Geschwindigkeit, Km ist die [S] bei ½ Vmax.')">Km ist gleich Vmax – beide beschreiben die maximale Enzymaktivität.</button>
+        <button class="opt" onclick="checkOpt(this,'dc2-2',false,'Km gibt die Substratkonzentration an, nicht die Enzymkonzentration im Tank.')">Km beschreibt die maximale Enzymmenge im Tank.</button>
+        <button class="opt" onclick="checkOpt(this,'dc2-2',true,'Richtig! Km ist die [S] bei ½ Vmax – ein Maß für Affinität. Niedriger Km = hohe Affinität: Das Enzym bindet das Substrat schon bei geringer Konzentration.')">Km ist die [S] bei ½ Vmax – ein Affinitätsmaß. Niedriger Km = hohe Affinität zum Substrat.</button>
+      </div>
+      <div class="q-feedback" id="qf-dc2-2"></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc2-3">
+    <div class="data-card-head"><span>Datensatz C – Protokoll Techniker Vogel</span><span style="color:var(--color-text-tertiary)">Handschriftlich · 02:55 Uhr</span></div>
+    <div class="data-card-body">
+      <div class="protocol-box">„Wir haben [S] auf das Dreifache erhöht. Reaktionsgeschwindigkeit stieg zuerst, dann nicht mehr. Ich glaube, wir haben _______ erreicht. Um Vmax zu erhöhen, müssten wir mehr _______ einsetzen."</div>
+      <div class="q-text">Vervollständige das Protokoll:</div>
+      <div class="gap-line">Wir haben die <input class="ginp" id="g2a" placeholder="???"> erreicht. Um Vmax zu erhöhen, bräuchten wir mehr <input class="ginp" id="g2b" placeholder="???">.
+      </div>
+      <div class="q-feedback" id="qf-dc2-3"></div>
+      <div class="nav-row"><button class="btn-big" id="btn-g2" onclick="checkL2gap()">Protokoll auswerten</button></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc2-4">
+    <div class="data-card-head"><span>Datensatz D – Notfalldiagnose</span><span style="color:var(--color-text-tertiary)">Analyse-Terminal · 03:24 Uhr</span></div>
+    <div class="data-card-body">
+      <div class="q-text">Du hast alle Daten. Das Terminal verlangt deine offizielle Diagnose: Was war die Ursache des Alarms?</div>
+      <div class="options" id="opts-dc2-4">
+        <button class="opt" onclick="checkOpt(this,'dc2-4',false,'Denaturierung würde v auf 0 sinken lassen – das ist hier nicht der Fall. v bleibt stabil auf Vmax.')">Denaturierung: Das Enzym wurde irreversibel zerstört.</button>
+        <button class="opt" onclick="checkOpt(this,'dc2-4',true,'Korrekt! Alle aktiven Zentren sind belegt (Vmax erreicht). Mehr Substrat bewirkt nichts. Lösung: Enzymmenge erhöhen.')">Substratsättigung: Enzymmenge zu gering für die erhöhte Substratmenge – Vmax bereits erreicht.</button>
+        <button class="opt" onclick="checkOpt(this,'dc2-4',false,'Temperatur ist eine andere Variable – sie wird erst in Mission 3 relevant.')">Temperaturoptimum überschritten: Enzym thermisch inaktiviert.</button>
+      </div>
+      <div class="q-feedback" id="qf-dc2-4"></div>
+    </div>
+  </div>
+  <div class="nav-row">
+    <button class="btn-big btn-green" id="btn-l2" style="display:none" onclick="go('s-l3')">Weiter: Umgebungsanalyse →</button>
+  </div>
+</div>
+
+<!-- LEVEL 3 -->
+<div class="screen" id="s-l3">
+  <div class="alarm-header">
+    <div class="alarm-dot yellow"></div>
+    <span class="alarm-label">Mission 3 – Umgebungsanalyse · Temperatur & pH-Wert</span>
+    <span class="alarm-xp" id="xp-l3">XP 0</span>
+  </div>
+  <div class="pbar"><div class="pfill" id="p3" style="width:0%"></div></div>
+  <div class="story-cinematic blue">
+    <div class="time blue">03:41 UHR · KONTROLLRAUM · UMGEBUNGSMONITORING</div>
+    Du hast die Substratproblematik verstanden – aber Dr. Kessler stürzt herein:<br><br>
+    <strong>„Das reicht nicht! Die Kühlanlage hatte heute Nacht einen Defekt – Temperatur und pH haben sich verändert. Ich muss wissen, was das mit dem Enzym gemacht hat. Schreibe deine Analyse direkt ins System."</strong>
+  </div>
+
+  <div class="data-card" id="dc3-1">
+    <div class="data-card-head"><span>Temperaturprofil – Aktivitätskurve Enzym B7</span><span style="color:var(--color-text-tertiary)">Monitoring · 03:30 Uhr</span></div>
+    <div class="data-card-body">
+      <svg viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:400px;display:block;margin:0 auto 1rem">
+        <line x1="40" y1="150" x2="310" y2="150" stroke="var(--color-border-primary)" stroke-width="1"/>
+        <line x1="40" y1="20" x2="40" y2="150" stroke="var(--color-border-primary)" stroke-width="1"/>
+        <text x="175" y="168" text-anchor="middle" font-size="10" fill="var(--color-text-secondary)">Temperatur (°C)</text>
+        <text x="13" y="90" text-anchor="middle" font-size="10" fill="var(--color-text-secondary)" transform="rotate(-90,13,90)">Aktivität</text>
+        <text x="40" y="164" text-anchor="middle" font-size="9" fill="var(--color-text-secondary)">0</text>
+        <text x="100" y="164" text-anchor="middle" font-size="9" fill="var(--color-text-secondary)">20</text>
+        <text x="175" y="164" text-anchor="middle" font-size="9" fill="var(--color-text-secondary)">37</text>
+        <text x="230" y="164" text-anchor="middle" font-size="9" fill="var(--color-text-secondary)">55</text>
+        <text x="300" y="164" text-anchor="middle" font-size="9" fill="var(--color-text-secondary)">80</text>
+        <path d="M40,148 C80,145 120,100 175,30 C210,60 240,90 300,148" fill="none" stroke="#378ADD" stroke-width="2.5"/>
+        <circle cx="175" cy="30" r="4" fill="#D85A30"/>
+        <text x="175" y="22" text-anchor="middle" font-size="9" fill="#993C1D" font-weight="500">Optimum 37°C</text>
+        <line x1="230" y1="30" x2="230" y2="150" stroke="var(--color-border-tertiary)" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="232" y="44" font-size="9" fill="#A32D2D">ab hier: Denaturierung</text>
+        <circle cx="265" cy="110" r="4" fill="#E24B4A"/>
+        <text x="267" y="106" font-size="9" fill="#A32D2D">62°C!</text>
+      </svg>
+      <div class="q-text">Die Kühlanlage fiel aus – Tank B7 erhitzte sich auf 62°C. Das Temperaturoptimum von Enzym B7 liegt bei 37°C. Erkläre, was bei 62°C mit dem Enzym passiert und warum.</div>
+      <div class="freitext-wrap">
+        <textarea class="freitext" id="ft3-1" placeholder="Beschreibe den Effekt auf das Enzym und erkläre die molekulare Ursache..."></textarea>
+        <div class="musterloesung" id="ml3-1"></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-big" onclick="checkFreitext('ft3-1','ml3-1','qf3-1',['denatur','aktiv','struktur','hitze','temperatur','optimum','bindung','zerst','inaktiv'],3,'Bei 62°C – weit über dem Temperaturoptimum (37°C) – wird Enzym B7 <strong>denaturiert</strong>: Die hohe Wärmeenergie zerstört die schwachen Bindungen (Wasserstoffbrücken, hydrophobe Wechselwirkungen), die die räumliche 3D-Struktur des Proteins stabilisieren. Das <strong>aktive Zentrum</strong> verliert seine spezifische Form – das Substrat kann nicht mehr binden. Dieser Vorgang ist <strong>irreversibel</strong>.','l3')">Analyse einreichen</button>
+      </div>
+      <div class="q-feedback" id="qf3-1"></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc3-2">
+    <div class="data-card-head"><span>pH-Monitoring – Tank B7 · Nacht 00:00–03:30</span><span style="color:var(--color-text-tertiary)">Automatisch erfasst</span></div>
+    <div class="data-card-body">
+      <svg viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:400px;display:block;margin:0 auto 1rem">
+        <line x1="40" y1="150" x2="310" y2="150" stroke="var(--color-border-primary)" stroke-width="1"/>
+        <line x1="40" y1="20" x2="40" y2="150" stroke="var(--color-border-primary)" stroke-width="1"/>
+        <text x="175" y="168" text-anchor="middle" font-size="10" fill="var(--color-text-secondary)">pH-Wert</text>
+        <text x="13" y="90" text-anchor="middle" font-size="10" fill="var(--color-text-secondary)" transform="rotate(-90,13,90)">Aktivität</text>
+        <text x="55" y="164" font-size="9" text-anchor="middle" fill="var(--color-text-secondary)">1</text>
+        <text x="100" y="164" font-size="9" text-anchor="middle" fill="var(--color-text-secondary)">3</text>
+        <text x="175" y="164" font-size="9" text-anchor="middle" fill="var(--color-text-secondary)">7</text>
+        <text x="250" y="164" font-size="9" text-anchor="middle" fill="var(--color-text-secondary)">11</text>
+        <text x="300" y="164" font-size="9" text-anchor="middle" fill="var(--color-text-secondary)">13</text>
+        <path d="M40,148 C70,145 110,120 175,28 C240,120 280,145 310,148" fill="none" stroke="#7F77DD" stroke-width="2.5"/>
+        <circle cx="175" cy="28" r="4" fill="#D85A30"/>
+        <text x="175" y="20" text-anchor="middle" font-size="9" fill="#993C1D" font-weight="500">pH-Optimum 7</text>
+        <circle cx="100" cy="120" r="4" fill="#E24B4A"/>
+        <text x="102" y="115" font-size="9" fill="#A32D2D">pH 3 – Alarm!</text>
+      </svg>
+      <div class="q-text">Eine Säurepumpe versagte – der pH-Wert in Tank B7 fiel auf 3. Das pH-Optimum liegt bei pH 7. Erkläre, warum ein pH von 3 die Enzymaktivität drastisch senkt.</div>
+      <div class="freitext-wrap">
+        <textarea class="freitext" id="ft3-2" placeholder="Erkläre den Effekt auf molekularer Ebene..."></textarea>
+        <div class="musterloesung" id="ml3-2"></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-big" onclick="checkFreitext('ft3-2','ml3-2','qf3-2',['aminosäure','ladung','aktiv','struktur','ph','optimum','proton','bindung','form','zentrum'],3,'Ein extremer pH-Wert verändert die <strong>Ladungsverteilung der Aminosäuren</strong> im aktiven Zentrum: Bei pH 3 werden basische Gruppen protoniert (H⁺-Anlagerung), was die elektrischen Wechselwirkungen verändert. Die räumliche Struktur des <strong>aktiven Zentrums</strong> verformt sich – das Substrat passt nicht mehr. Weit vom <strong>pH-Optimum</strong> (pH 7) entfernt kann das Enzym seine katalytische Funktion nicht mehr erfüllen.','l3')">Analyse einreichen</button>
+      </div>
+      <div class="q-feedback" id="qf3-2"></div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn-big btn-green" id="btn-l3" style="display:none" onclick="go('s-l4')">Weiter: Hemmungsanalyse →</button>
+  </div>
+</div>
+
+<!-- LEVEL 4 -->
+<div class="screen" id="s-l4">
+  <div class="alarm-header">
+    <div class="alarm-dot yellow"></div>
+    <span class="alarm-label">Mission 4 – Hemmungsanalyse · Kompetitive & allosterische Hemmung</span>
+    <span class="alarm-xp" id="xp-l4">XP 0</span>
+  </div>
+  <div class="pbar"><div class="pfill" id="p4" style="width:0%"></div></div>
+  <div class="story-cinematic purple">
+    <div class="time purple">04:03 UHR · CHEMIEANALYSE · UNBEKANNTE SUBSTANZ GEFUNDEN</div>
+    Dr. Kessler kommt mit einem Bericht aus dem Chemielabor:<br><br>
+    <strong>„Wir haben in Tank B7 zwei Fremdsubstanzen gefunden – jemand hat etwas hineingegeben. Die Substanzen hemmen das Enzym auf unterschiedliche Weise. Analysiere beide Szenarien und erkläre die Mechanismen."</strong>
+  </div>
+
+  <div class="data-card" id="dc4-1">
+    <div class="data-card-head"><span>Szenario 1 – Substanz X im aktiven Zentrum</span><span style="color:var(--color-text-tertiary)">Analyse A · 04:01 Uhr</span></div>
+    <div class="data-card-body">
+      <div class="protocol-box">„Substanz X ähnelt strukturell dem normalen Substrat von Enzym B7. Bei sehr hoher Substratkonzentration nimmt die Hemmwirkung deutlich ab. Km steigt, Vmax bleibt gleich."</div>
+      <div class="q-text">Um welche Art von Hemmung handelt es sich? Erkläre den Mechanismus und wie die Hemmung überwunden werden kann.</div>
+      <div class="freitext-wrap">
+        <textarea class="freitext" id="ft4-1" placeholder="Benenne die Hemmungsart und erkläre den molekularen Mechanismus..."></textarea>
+        <div class="musterloesung" id="ml4-1"></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-big" onclick="checkFreitext('ft4-1','ml4-1','qf4-1',['kompetitiv','aktiv','substrat','konkurrenz','verdräng','substratkonzentration','km','vmax'],3,'Dies ist eine <strong>kompetitive Hemmung</strong>: Substanz X ähnelt dem Substrat und konkurriert mit ihm um das <strong>aktive Zentrum</strong>. Der Hemmer blockiert vorübergehend die Bindestelle. Bei hoher Substratkonzentration verdrängt das echte Substrat den Hemmer – die Hemmung ist <strong>überwindbar</strong>. Kinetisch: Km steigt (scheinbar geringere Affinität), Vmax bleibt unverändert.','l4')">Analyse einreichen</button>
+      </div>
+      <div class="q-feedback" id="qf4-1"></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc4-2">
+    <div class="data-card-head"><span>Szenario 2 – Substanz Y an anderer Bindestelle</span><span style="color:var(--color-text-tertiary)">Analyse B · 04:05 Uhr</span></div>
+    <div class="data-card-body">
+      <div class="protocol-box">„Substanz Y bindet nicht im aktiven Zentrum, sondern an einer anderen Stelle des Enzyms. Die räumliche Struktur des aktiven Zentrums verändert sich daraufhin. Auch bei sehr hoher Substratkonzentration bleibt die Hemmung bestehen. Vmax sinkt, Km bleibt gleich."</div>
+      <div class="q-text">Um welche Hemmungsart handelt es sich? Erkläre den Mechanismus und warum mehr Substrat hier nicht hilft.</div>
+      <div class="freitext-wrap">
+        <textarea class="freitext" id="ft4-2" placeholder="Benenne die Hemmungsart und erkläre den Unterschied zur ersten Hemmungsart..."></textarea>
+        <div class="musterloesung" id="ml4-2"></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-big" onclick="checkFreitext('ft4-2','ml4-2','qf4-2',['allosterisch','konform','struktur','aktiv','vmax','substrat','nicht','zentrum'],3,'Dies ist eine <strong>allosterische Hemmung</strong>: Substanz Y bindet am <strong>allosterischen Zentrum</strong> – einer anderen Stelle als das aktive Zentrum. Durch die Bindung ändert sich die Raumstruktur des Enzyms (<strong>Konformationsänderung</strong>), sodass das aktive Zentrum seine Form verändert. Da das aktive Zentrum nicht direkt blockiert ist, hilft mehr Substrat nicht – die Hemmung ist <strong>nicht durch [S]-Erhöhung überwindbar</strong>. Vmax sinkt, Km bleibt gleich.','l4')">Analyse einreichen</button>
+      </div>
+      <div class="q-feedback" id="qf4-2"></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc4-3">
+    <div class="data-card-head"><span>Vergleich – Unterschied der Hemmungsarten</span><span style="color:var(--color-text-tertiary)">Syntheseaufgabe · 04:09 Uhr</span></div>
+    <div class="data-card-body">
+      <div class="q-text">Erkläre in zwei bis drei Sätzen den entscheidenden Unterschied zwischen kompetitiver und allosterischer Hemmung – und was das jeweils für die Kenngrößen Km und Vmax bedeutet.</div>
+      <div class="freitext-wrap">
+        <textarea class="freitext" id="ft4-3" placeholder="Vergleiche beide Hemmungsarten und nenne die Auswirkungen auf Km und Vmax..."></textarea>
+        <div class="musterloesung" id="ml4-3"></div>
+      </div>
+      <div class="nav-row">
+        <button class="btn-big" onclick="checkFreitext('ft4-3','ml4-3','qf4-3',['kompetitiv','allosterisch','km','vmax','aktiv','substrat','überwind'],3,'<strong>Kompetitive Hemmung</strong>: Hemmer bindet im aktiven Zentrum, konkurriert mit dem Substrat. Bei hohem [S] wird er verdrängt → Km steigt, Vmax bleibt gleich. <strong>Allosterische Hemmung</strong>: Hemmer bindet an anderer Stelle (allosterisches Zentrum), verändert die Enzymstruktur → aktives Zentrum verformt sich. Nicht durch [S]-Erhöhung überwindbar → Vmax sinkt, Km bleibt gleich.','l4')">Vergleich einreichen</button>
+      </div>
+      <div class="q-feedback" id="qf4-3"></div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn-big btn-green" id="btn-l4" style="display:none" onclick="go('s-l5')">Weiter: Abschlussdiagnose →</button>
+  </div>
+</div>
+
+<!-- LEVEL 5 -->
+<div class="screen" id="s-l5">
+  <div class="alarm-header">
+    <div class="alarm-dot green"></div>
+    <span class="alarm-label">Mission 5 – Abschlussdiagnose · Synthese & Beurteilung (AFB 3)</span>
+    <span class="alarm-xp" id="xp-l5">XP 0</span>
+  </div>
+  <div class="pbar"><div class="pfill" id="p5" style="width:0%"></div></div>
+  <div class="story-cinematic green">
+    <div class="time green">04:28 UHR · KONFERENZRAUM · ALLE DATEN VORHANDEN</div>
+    Dr. Kessler versammelt das gesamte Team. Sie schaut dich an:<br><br>
+    <strong>„Du hast alle Daten dieser Nacht gesehen – Substrat, Temperatur, pH, Hemmstoffe. Jetzt brauche ich deinen vollständigen Bericht. Was ist heute Nacht passiert – und wie verhindern wir das in Zukunft?"</strong>
+  </div>
+
+  <div class="data-card" id="dc5-1">
+    <div class="data-card-head"><span>Aufgabe 1 – Ursachenanalyse (AFB 3: Beurteilen)</span></div>
+    <div class="data-card-body">
+      <div class="q-text">In der Nacht traten vier Probleme gleichzeitig auf: (1) Substratkonzentration wurde verdreifacht, (2) Temperatur stieg auf 62°C durch Kühlausfall, (3) pH-Wert fiel auf 3 durch defekte Säurepumpe, (4) zwei Fremdstoffe wurden in den Tank eingebracht. Welche dieser Ursachen ist am schwerwiegendsten – und warum? Begründe deine Antwort fachlich.</div>
+      <div class="options" id="opts-dc5-1">
+        <button class="opt" onclick="checkOpt(this,'dc5-1',false,'Substratsättigung ist reversibel: Enzymmenge erhöhen genügt. Die Enzyme selbst bleiben intakt.')">Ursache 1 – Substraterhöhung: Schwerste Ursache, da zu viel Substrat das Enzym dauerhaft schädigt.</button>
+        <button class="opt" onclick="checkOpt(this,'dc5-1',true,'Korrekt! Denaturierung durch Hitze (62°C, Optimum 37°C) ist irreversibel – die 3D-Struktur bricht dauerhaft zusammen. Die Enzyme müssen komplett neu produziert werden. Das ist die kostspieligste und zeitintensivste Folge – besonders kritisch bei diesem lebenswichtigen Medikament.')">Ursache 2 – Temperaturanstieg: Denaturierung ist irreversibel. Enzyme dauerhaft zerstört – schwerste Folge.</button>
+        <button class="opt" onclick="checkOpt(this,'dc5-1',false,'pH-Änderungen können oft reversibel sein (Puffer, Neutralisation). Temperaturdenaturierung ist dagegen irreversibel.')">Ursache 3 – pH-Abfall: Schwerwiegendste Ursache, da pH-Veränderungen immer zur Denaturierung führen.</button>
+        <button class="opt" onclick="checkOpt(this,'dc5-1',false,'Kompetitive Hemmung ist überwindbar, allosterische prinzipiell behandelbar – weniger schwerwiegend als irreversible Denaturierung.')">Ursache 4 – Fremdstoffe: Die Hemmung ist dauerhaft und überhaupt nicht behebbar.</button>
+      </div>
+      <div class="q-feedback" id="qf-dc5-1"></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc5-2">
+    <div class="data-card-head"><span>Aufgabe 2 – Maßnahmenplan (AFB 3: Entwickeln & Beurteilen)</span></div>
+    <div class="data-card-body">
+      <div class="q-text">Dr. Kessler schlägt vor, einfach mehr Substrat hinzuzufügen, um die Produktion zu steigern. Beurteile diesen Vorschlag kritisch auf Basis deiner Kenntnisse der Enzymkinetik.</div>
+      <div class="options" id="opts-dc5-2">
+        <button class="opt" onclick="checkOpt(this,'dc5-2',false,'Mehr Substrat kann nicht helfen, wenn Vmax bereits erreicht ist – die Enzymkonzentration ist der limitierende Faktor.')">Guter Vorschlag – mehr Substrat erhöht immer die Reaktionsgeschwindigkeit.</button>
+        <button class="opt" onclick="checkOpt(this,'dc5-2',true,'Korrekt! Bei Substratsättigung (Vmax bereits erreicht) haben alle aktiven Zentren ihr Maximum – mehr Substrat bewirkt nichts. Richtige Maßnahme: Enzymmenge erhöhen, Temperatur stabilisieren, pH puffern, Fremdstoffe entfernen.')">Falscher Ansatz: Bei Substratsättigung ist Vmax bereits erreicht – mehr Substrat hat keinen Effekt. Enzymmenge erhöhen wäre richtig.</button>
+        <button class="opt" onclick="checkOpt(this,'dc5-2',false,'Der Vorschlag ist enzymkinetisch falsch – Substratmenge ist hier nicht der limitierende Faktor.')">Neutral – Substratmenge hat keinen Einfluss auf die Produktion.</button>
+      </div>
+      <div class="q-feedback" id="qf-dc5-2"></div>
+    </div>
+  </div>
+
+  <div class="data-card" id="dc5-3">
+    <div class="data-card-head"><span>Aufgabe 3 – Freier Abschlussbericht (AFB 3)</span></div>
+    <div class="data-card-body">
+      <div class="q-text">Verfasse deinen abschließenden Missionsbericht für Dr. Kessler. Erkläre in eigenen Worten, was heute Nacht passiert ist. Verwende mindestens 6 der folgenden Fachbegriffe: Substratsättigung, Vmax, Km, Denaturierung, Temperaturoptimum, pH-Optimum, aktives Zentrum, kompetitive Hemmung, allosterische Hemmung.</div>
+      <textarea class="open-q" id="open-answer" placeholder="Schreibe hier deinen Missionsbericht..."></textarea>
+      <div id="criteria-wrap" style="display:none">
+        <div style="font-size:13px;font-weight:500;margin:0.75rem 0 0.5rem">Fachbegriff-Checkliste:</div>
+        <div class="criteria-list" id="criteria-list"></div>
+        <div id="criteria-result" style="font-size:13px;margin-top:0.75rem;padding:8px 12px;border-radius:var(--border-radius-md);display:none"></div>
+      </div>
+      <div class="nav-row"><button class="btn-big" onclick="checkOpenAnswer()">Bericht einreichen</button></div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn-big btn-green" id="btn-l5" style="display:none" onclick="go('s-result')">Abschlussbericht abgeben →</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="s-result">
+  <div class="result-screen">
+    <div style="font-size:28px;margin-bottom:0.5rem">🧬</div>
+    <div style="font-size:11px;letter-spacing:0.1em;color:var(--color-text-tertiary);margin-bottom:0.5rem">05:17 UHR · MISSIONSBERICHT ABGESCHLOSSEN</div>
+    <h2>Operation Enzym-Alarm: Gelöst</h2>
+    <p style="font-size:14px;color:var(--color-text-secondary);line-height:1.8;margin-bottom:1.25rem">
+      Du hast alle 5 Missionen abgeschlossen. Das Labor ist gerettet – die Ursachen des Unfalls sind identifiziert und die Produktion des lebenswichtigen Enzyms kann wieder aufgenommen werden.<br><br>
+      Dr. Kessler schüttelt dir die Hand: <strong>„Ohne dein Wissen über Enzymatik hätten wir heute Nacht alles verloren."</strong>
+    </p>
+    <div class="badge" id="final-xp">Gesamt-XP: 0</div>
+    <p style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:1.5rem">Kein Login · Keine Datenspeicherung · DSGVO-konform</p>
+    <button class="btn-big" onclick="resetGame()">Nochmal spielen</button>
+  </div>
+</div>
+</div>
+
+<script>
+var xp=0;
+var pw_done=[false,false,false,false];
+var l2c=0,l3c=0,l4c=0,l5mc=0;
+var freiDone={};
+
+var pw_ans={
+  1:['protein','proteine','proteins'],
+  2:['aktives zentrum','active site','aktivem zentrum'],
+  3:['schlüssel schloss','schluessel schloss','schlüssel-schloss','schluessel-schloss','induced fit'],
+  4:['substratspezifität','substratspezifizität','spezifität','spezifizität','substratspezifitaet','spezifitaet']
+};
+var pw_ok={
+  1:'Zugang gewährt! Enzyme sind Proteine – Polypeptidketten, deren spezifische 3D-Faltung ihre katalytische Funktion ermöglicht.',
+  2:'Zugang gewährt! Das aktive Zentrum ist die komplementäre Bindestelle zum Substrat – räumlich exakt geformt.',
+  3:'Zugang gewährt! Das Schlüssel-Schloss-Prinzip (Emil Fischer, 1894) – heute durch das Induced-Fit-Modell erweitert.',
+  4:'Zugang gewährt! Substratspezifität – Enzym B7 erkennt ausschließlich Maltose. Das aktive Zentrum ist komplementär nur zu diesem einen Substrat geformt.'
+};
+var pw_fail={
+  1:'Zugang verweigert. Tipp: Kein Fett, kein Zucker – was ist der Baustoff von Muskeln, Haaren und Antikörpern?',
+  2:'Zugang verweigert. Tipp: Zwei Wörter. Das erste beschreibt „wirksam sein".',
+  3:'Zugang verweigert. Tipp: Denk an zwei Gegenstände, die mechanisch zusammenpassen – oder „induced ..."',
+  4:'Zugang verweigert. Tipp: Das Wort beschreibt, wie wählerisch ein Enzym bei seinem Substrat ist. Es endet auf „-spezifität".'
+};
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active')});
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function updXP(lvl){
+  var el=document.getElementById('xp-l'+lvl);
+  if(el) el.textContent='XP '+xp;
+  var fin=document.getElementById('final-xp');
+  if(fin) fin.textContent='Gesamt-XP: '+xp;
+}
+
+function checkPW(n){
+  var inp=document.getElementById('pw'+n);
+  var val=inp.value.trim().toLowerCase().replace(/ü/g,'ue').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ß/g,'ss');
+  var df=document.getElementById('df'+n);
+  var ds=document.getElementById('ds'+n);
+  df.style.display='block';
+  var norm=pw_ans[n].map(function(a){return a.replace(/ü/g,'ue').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ß/g,'ss')});
+  var match=norm.some(function(a){return val===a||(val.length>4&&(val.indexOf(a)>-1||a.indexOf(val)>-1))});
+  if(match){
+    inp.className='pw-input ok';inp.disabled=true;
+    document.querySelectorAll('#door'+n+' .pw-btn').forEach(function(b){b.disabled=true});
+    ds.textContent='OFFEN';ds.className='door-status unlocked';
+    df.className='door-feedback ok';df.textContent=pw_ok[n];
+    if(!pw_done[n-1]){pw_done[n-1]=true;xp+=15;}
+    var done=pw_done.filter(Boolean).length;
+    document.getElementById('p1').style.width=(done/4*100)+'%';
+    updXP(1);
+    if(done===4) document.getElementById('btn-l1').style.display='inline-block';
+  } else {
+    inp.className='pw-input fail';
+    setTimeout(function(){inp.className='pw-input'},700);
+    df.className='door-feedback fail';
+    df.innerHTML=pw_fail[n]+'<br><span style="font-size:12px;color:var(--color-text-tertiary)">Versuche es erneut.</span>';
+  }
+}
+
+function checkOpt(btn,cardId,correct,explanation){
+  if(btn.disabled) return;
+  var fb=document.getElementById('qf-'+cardId);
+  fb.style.display='block';
+  if(correct){
+    var card=document.getElementById(cardId);
+    card.querySelectorAll('.opt').forEach(function(o){o.disabled=true});
+    btn.classList.add('correct');
+    fb.className='q-feedback ok';
+    fb.textContent=explanation;
+    xp+=15;
+    var lv=parseInt(cardId.replace('dc','').split('-')[0]);
+    if(lv===2){l2c++;document.getElementById('p2').style.width=(l2c/4*100)+'%';updXP(2);if(l2c===4)document.getElementById('btn-l2').style.display='inline-block';}
+    else if(lv===5){l5mc++;document.getElementById('p5').style.width=(l5mc/3*100)+'%';updXP(5);if(l5mc>=2)document.getElementById('btn-l5').style.display='inline-block';}
+  } else {
+    btn.classList.add('wrong');
+    btn.disabled=true;
+    fb.className='q-feedback fail';
+    fb.innerHTML=explanation+'<br><button class="retry-btn" onclick="retryOpt(\''+cardId+'\')">Nochmal versuchen</button>';
+  }
+}
+
+function retryOpt(cardId){
+  var card=document.getElementById(cardId);
+  var fb=document.getElementById('qf-'+cardId);
+  card.querySelectorAll('.opt').forEach(function(o){
+    if(!o.classList.contains('correct')){o.classList.remove('wrong');o.disabled=false;}
+  });
+  fb.style.display='none';
+}
+
+function checkL2gap(){
+  var g1=document.getElementById('g2a').value.trim().toLowerCase();
+  var g2=document.getElementById('g2b').value.trim().toLowerCase();
+  var ok1=['sättigung','substrats','vmax','maximale'].some(function(a){return g1.includes(a)});
+  var ok2=['enzym','enzyme','enzymen'].some(function(a){return g2.includes(a)});
+  var fb=document.getElementById('qf-dc2-3');fb.style.display='block';
+  if(ok1&&ok2){
+    document.getElementById('g2a').className='ginp ok';document.getElementById('g2b').className='ginp ok';
+    fb.className='q-feedback ok';fb.textContent='Protokoll korrekt! Substratsättigung (Vmax) + mehr Enzyme. Das sind die zentralen Begriffe!';
+    xp+=15;l2c++;
+    document.getElementById('p2').style.width=(l2c/4*100)+'%';updXP(2);
+    if(l2c===4) document.getElementById('btn-l2').style.display='inline-block';
+    document.getElementById('btn-g2').disabled=true;
+  } else {
+    if(!ok1) document.getElementById('g2a').className='ginp fail'; else document.getElementById('g2a').className='ginp ok';
+    if(!ok2) document.getElementById('g2b').className='ginp fail'; else document.getElementById('g2b').className='ginp ok';
+    fb.className='q-feedback fail';
+    fb.innerHTML='Nicht ganz. Tipp 1: Was ist erreicht, wenn mehr Substrat nichts mehr bringt? Tipp 2: Was müsste man erhöhen?<br><span style="font-size:12px;color:var(--color-text-tertiary)">Versuche es erneut.</span>';
+    l2c++;document.getElementById('p2').style.width=(l2c/4*100)+'%';
+    if(l2c===4) document.getElementById('btn-l2').style.display='inline-block';
+  }
+}
+
+function checkFreitext(ftId,mlId,fbId,keywords,minMatch,mustertext,lvl){
+  var val=document.getElementById(ftId).value.trim().toLowerCase();
+  var fb=document.getElementById(fbId);
+  var ml=document.getElementById(mlId);
+  fb.style.display='block';
+  if(val.length<30){
+    fb.className='q-feedback fail';
+    fb.innerHTML='Bitte schreibe eine vollständige Erklärung (mindestens einen vollständigen Satz).<br><span style="font-size:12px">Versuche es erneut.</span>';
+    return;
+  }
+  var found=keywords.filter(function(k){return val.includes(k)});
+  if(found.length>=minMatch){
+    document.getElementById(ftId).className='freitext ok';
+    document.getElementById(ftId).disabled=true;
+    fb.className='q-feedback ok';
+    fb.innerHTML='Gut! Wesentliche Fachbegriffe verwendet: '+found.join(', ')+'.';
+    ml.style.display='block';
+    ml.innerHTML='<strong>Musterlösung:</strong> '+mustertext;
+    if(!freiDone[ftId]){
+      freiDone[ftId]=true;xp+=15;
+      if(lvl==='l3'){l3c++;document.getElementById('p3').style.width=(l3c/2*100)+'%';updXP(3);if(l3c===2)document.getElementById('btn-l3').style.display='inline-block';}
+      if(lvl==='l4'){l4c++;document.getElementById('p4').style.width=(l4c/3*100)+'%';updXP(4);if(l4c===3)document.getElementById('btn-l4').style.display='inline-block';}
+    }
+  } else {
+    document.getElementById(ftId).className='freitext fail';
+    fb.className='q-feedback fail';
+    var missing=keywords.filter(function(k){return !val.includes(k)}).slice(0,3);
+    fb.innerHTML='Noch unvollständig. Denk an Begriffe wie: <strong>'+missing.join(', ')+'</strong>.<br><span style="font-size:12px">Ergänze deine Antwort und reiche erneut ein.</span>';
+  }
+}
+
+var keywords5=['substratsättigung','vmax','km','denaturierung','temperaturoptimum','ph-optimum','aktives zentrum','kompetitiv','allosterisch'];
+function checkOpenAnswer(){
+  var txt=document.getElementById('open-answer').value.toLowerCase();
+  var wrap=document.getElementById('criteria-wrap');
+  var list=document.getElementById('criteria-list');
+  var res=document.getElementById('criteria-result');
+  wrap.style.display='block';list.innerHTML='';
+  var count=0;
+  keywords5.forEach(function(k){
+    var ok=txt.includes(k.split('-')[0].slice(0,6))||txt.includes(k);
+    var div=document.createElement('div');div.className='crit';
+    var dot=document.createElement('span');dot.className='crit-check '+(ok?'yes':'no');
+    div.appendChild(dot);
+    var sp=document.createElement('span');sp.textContent=(ok?'Verwendet: ':'Fehlt noch: ')+'"'+k+'"';
+    div.appendChild(sp);list.appendChild(div);
+    if(ok) count++;
+  });
+  res.style.display='block';
+  if(count>=6){
+    res.style.background='#E1F5EE';res.style.color='#085041';res.style.border='0.5px solid #5DCAA5';
+    res.textContent=count+' von '+keywords5.length+' Begriffen – sehr guter Bericht!';
+    xp+=20;updXP(5);document.getElementById('btn-l5').style.display='inline-block';
+  } else {
+    res.style.background='var(--color-background-secondary)';res.style.color='var(--color-text-secondary)';res.style.border='0.5px solid var(--color-border-tertiary)';
+    res.textContent=count+' von '+keywords5.length+' Begriffen. Ergänze die fehlenden und reiche erneut ein (mindestens 6 erforderlich).';
+  }
+}
+
+function resetGame(){location.reload()}
+</script>
